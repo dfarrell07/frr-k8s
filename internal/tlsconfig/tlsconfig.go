@@ -7,8 +7,6 @@ import (
 	"crypto/tls"
 	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
 
 	certutil "k8s.io/client-go/util/cert"
 	"sigs.k8s.io/controller-runtime/pkg/certwatcher"
@@ -57,13 +55,11 @@ func withSelfSigned(cfg *tls.Config) (*tls.Config, error) {
 }
 
 func withCertWatcher(cfg *tls.Config, certFile, keyFile string) (*tls.Config, error) {
-	ctx, _ := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
-
 	cw, err := certwatcher.New(certFile, keyFile)
 	if err != nil {
 		return nil, fmt.Errorf("creating cert watcher: %w", err)
 	}
-	go cw.Start(ctx) //nolint:errcheck // certwatcher logs errors internally via its logr.Logger.
+	go cw.Start(context.Background()) //nolint:errcheck // certwatcher logs errors internally via its logr.Logger.
 	cfg.GetCertificate = cw.GetCertificate
 	return cfg, nil
 }
