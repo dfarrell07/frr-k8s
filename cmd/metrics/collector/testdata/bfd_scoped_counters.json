@@ -1,0 +1,32 @@
+[
+  {
+    "multihop":false,
+    "peer":"fe80::1",
+    "local":"fe80::b",
+    "vrf":"default",
+    "interface":"eth1",
+    "id":3901697402,
+    "control-packet-input":0,
+    "control-packet-output":0,
+    "echo-packet-input":0,
+    "echo-packet-output":0,
+    "session-up":0,
+    "session-down":0,
+    "zebra-notifications":2
+  },
+  {
+    "multihop":false,
+    "peer":"fe80::1",
+    "local":"fe80::a",
+    "vrf":"default",
+    "interface":"eth0",
+    "id":503801197,
+    "control-packet-input":0,
+    "control-packet-output":0,
+    "echo-packet-input":0,
+    "echo-packet-output":0,
+    "session-up":0,
+    "session-down":0,
+    "zebra-notifications":2
+  }
+]

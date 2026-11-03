@@ -15,28 +15,28 @@ var (
 	bfdMetricsTmpl = `
 	# HELP frrk8s_bfd_session_up BFD session state (1 is up, 0 is down)
 	# TYPE frrk8s_bfd_session_up gauge
-	frrk8s_bfd_session_up{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionUp }}
+	frrk8s_bfd_session_up{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionUp }}
 	# HELP frrk8s_bfd_control_packet_input Number of received BFD control packets
 	# TYPE frrk8s_bfd_control_packet_input counter
-	frrk8s_bfd_control_packet_input{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ControlPacketInput }}
+	frrk8s_bfd_control_packet_input{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ControlPacketInput }}
 	# HELP frrk8s_bfd_control_packet_output Number of sent BFD control packets
 	# TYPE frrk8s_bfd_control_packet_output counter
-	frrk8s_bfd_control_packet_output{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ControlPacketOutput }}
+	frrk8s_bfd_control_packet_output{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ControlPacketOutput }}
 	# HELP frrk8s_bfd_echo_packet_input Number of received BFD echo packets
 	# TYPE frrk8s_bfd_echo_packet_input counter
-	frrk8s_bfd_echo_packet_input{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .EchoPacketInput }}
+	frrk8s_bfd_echo_packet_input{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .EchoPacketInput }}
 	# HELP frrk8s_bfd_echo_packet_output Number of sent BFD echo packets
 	# TYPE frrk8s_bfd_echo_packet_output counter
-	frrk8s_bfd_echo_packet_output{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .EchoPacketOutput }}
+	frrk8s_bfd_echo_packet_output{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .EchoPacketOutput }}
 	# HELP frrk8s_bfd_session_down_events Number of BFD session down events
 	# TYPE frrk8s_bfd_session_down_events counter
-	frrk8s_bfd_session_down_events{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionDownEvents }}
+	frrk8s_bfd_session_down_events{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionDownEvents }}
 	# HELP frrk8s_bfd_session_up_events Number of BFD session up events
 	# TYPE frrk8s_bfd_session_up_events counter
-	frrk8s_bfd_session_up_events{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionUpEvents }}
+	frrk8s_bfd_session_up_events{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .SessionUpEvents }}
 	# HELP frrk8s_bfd_zebra_notifications Number of BFD zebra notifications
 	# TYPE frrk8s_bfd_zebra_notifications counter
-	frrk8s_bfd_zebra_notifications{peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ZebraNotifications }}
+	frrk8s_bfd_zebra_notifications{interface="{{ .Interface }}", peer="{{ .Peer }}", vrf="{{ .NeighborVRF }}"} {{ .ZebraNotifications }}
 	`
 
 	bfdTests = []struct {
@@ -193,6 +193,7 @@ func TestBFDCollect(t *testing.T) {
 				"SessionDownEvents":   test.sessionDownEvents,
 				"ZebraNotifications":  test.zebraNotifications,
 				"NeighborVRF":         "default",
+				"Interface":           "eth0",
 			})
 
 			if err != nil {

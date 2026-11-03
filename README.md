@@ -298,6 +298,10 @@ The priority field sets the order in case multiple configurations are merged tog
 It is possible to define various BFD profiles (in the `bgp` section of the spec) and associate them to a neighbor.
 By doing so, the BGP session is backed up by BFD and thus FRR is able to detect link failures quickly.
 
+BFD metrics identify sessions by `peer`, `vrf` and `interface`; the interface is empty
+when FRR omits it. Include interface in joins between BFD metrics and in expected-session
+checks so separate links to the same link-local address remain distinct. BGP labels are unchanged.
+
 ```yaml
 spec:
   bgp:
