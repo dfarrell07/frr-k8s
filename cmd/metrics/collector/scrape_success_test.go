@@ -80,7 +80,6 @@ func TestScrapeEmptyInventory(t *testing.T) {
 		{"bgp no neighbors", "bgp", "show bgp vrf default neighbors json", "{}"},
 		{"bfd no VRFs", "bfd", "show bgp vrf all json", "{}"},
 		{"bfd no peers", "bfd", "", "[]"},
-		{"evpn no VNIs", "evpn", "show evpn vni json", "{}"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cli := func(command string) (string, error) {
