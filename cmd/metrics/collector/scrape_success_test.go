@@ -115,8 +115,9 @@ func TestScrapeConcurrentGathers(t *testing.T) {
 				}
 				return scrapeCLI(command)
 			}
+			c := scrapeCollector(name, cli)
 			r := prometheus.NewPedanticRegistry()
-			r.MustRegister(scrapeCollector(name, cli))
+			r.MustRegister(c)
 			done := make(chan error, 1)
 			go func() {
 				done <- testutil.GatherAndCompare(r, strings.NewReader(scrapeSuccessText(name, 1)), "frrk8s_scrape_success")
@@ -126,7 +127,10 @@ func TestScrapeConcurrentGathers(t *testing.T) {
 			case <-time.After(5 * time.Second):
 				t.Fatal("first gather did not start")
 			}
-			checkScrape(t, r, name, 0)
+			// The overlapping collection fails its first read, emitting only status.
+			ch := make(chan prometheus.Metric, 1)
+			c.Collect(ch)
+			failed := <-ch
 			release <- struct{}{}
 			select {
 			case err := <-done:
@@ -135,6 +139,13 @@ func TestScrapeConcurrentGathers(t *testing.T) {
 				}
 			case <-time.After(5 * time.Second):
 				t.Fatal("first gather did not finish")
+			}
+			var status dto.Metric
+			if err := failed.Write(&status); err != nil {
+				t.Fatal(err)
+			}
+			if status.Gauge == nil || status.Gauge.GetValue() != 0 {
+				t.Fatalf("failed status changed after successful collection: %v", &status)
 			}
 		})
 	}
