@@ -14,6 +14,7 @@ import (
 	"github.com/metallb/frr-k8s/cmd/metrics/vtysh"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	dto "github.com/prometheus/client_model/go"
 )
 
 func TestScrapeFailuresAndRecovery(t *testing.T) {
@@ -197,29 +198,19 @@ frrk8s_scrape_success{collector=%q} %d
 `, collector, success)
 }
 
-func checkScrape(t *testing.T, r *prometheus.Registry, collector string, success float64) map[string]bool {
+func checkScrape(t *testing.T, r *prometheus.Registry, collector string, success int) map[string]bool {
 	t.Helper()
 	families, err := r.Gather()
 	if err != nil {
 		t.Fatal(err)
 	}
+	cached := prometheus.GathererFunc(func() ([]*dto.MetricFamily, error) { return families, nil })
+	if err := testutil.GatherAndCompare(cached, strings.NewReader(scrapeSuccessText(collector, success)), "frrk8s_scrape_success"); err != nil {
+		t.Fatal(err)
+	}
 	names := make(map[string]bool)
 	for _, family := range families {
 		names[family.GetName()] = true
-		if family.GetName() != "frrk8s_scrape_success" {
-			continue
-		}
-		if len(family.Metric) != 1 {
-			t.Fatalf("want one collector status, got %v", family)
-		}
-		m := family.Metric[0]
-		if len(m.Label) != 1 || m.Label[0].GetName() != "collector" || m.Label[0].GetValue() != collector ||
-			m.Gauge == nil || m.Gauge.GetValue() != success {
-			t.Fatalf("want %s scrape success %v, got %v", collector, success, m)
-		}
-	}
-	if !names["frrk8s_scrape_success"] {
-		t.Fatal("missing scrape status")
 	}
 	return names
 }
