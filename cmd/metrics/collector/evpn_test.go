@@ -4,18 +4,12 @@ package collector
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/go-kit/log"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
-
-const evpnSuccessText = `# HELP frrk8s_scrape_success 1 if all collector reads and parses succeeded, 0 otherwise
-# TYPE frrk8s_scrape_success gauge
-frrk8s_scrape_success{collector="evpn"} %d
-`
 
 // Adapted from FRR 10.4.3's show evpn vni json; distinct counts catch field swaps.
 const evpnCapture = `{
@@ -37,7 +31,7 @@ frrk8s_evpn_remote_vteps{vni="10100",vrf="default"} 1
 # TYPE frrk8s_evpn_vni_info gauge
 frrk8s_evpn_vni_info{interface="vxlan10100",type="L2",vni="10100",vrf="default"} 1
 frrk8s_evpn_vni_info{interface="vxlan50001",type="L3",vni="50001",vrf="red"} 1
-` + fmt.Sprintf(evpnSuccessText, 1)
+` + scrapeSuccessText("evpn", 1)
 	checkEVPN(t, evpnCapture, nil, expected)
 }
 
@@ -62,7 +56,7 @@ func TestEVPNEmptyAndFailures(t *testing.T) {
 		{name: "invalid remote count", out: strings.Replace(evpnCapture, `"numRemoteVteps":1`, `"numRemoteVteps":"n/a"`, 1)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			checkEVPN(t, tt.out, tt.err, fmt.Sprintf(evpnSuccessText, tt.success))
+			checkEVPN(t, tt.out, tt.err, scrapeSuccessText("evpn", tt.success))
 		})
 	}
 }
@@ -73,7 +67,7 @@ func TestEVPNMissingCounts(t *testing.T) {
 		expected := `# HELP frrk8s_evpn_vni_info Observed EVPN VNI inventory (always 1)
 # TYPE frrk8s_evpn_vni_info gauge
 frrk8s_evpn_vni_info{interface="vxlan100",type="L2",vni="100",vrf="default"} 1
-` + fmt.Sprintf(evpnSuccessText, 1)
+` + scrapeSuccessText("evpn", 1)
 		checkEVPN(t, out, nil, expected)
 	}
 }

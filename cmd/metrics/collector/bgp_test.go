@@ -12,10 +12,7 @@ import (
 )
 
 var (
-	metricsTmpl = `
-	# HELP frrk8s_scrape_success 1 if all collector reads and parses succeeded, 0 otherwise
-	# TYPE frrk8s_scrape_success gauge
-	frrk8s_scrape_success{collector="bgp"} 1
+	metricsTmpl = scrapeSuccessText("bgp", 1) + `
 	# HELP frrk8s_bgp_announced_prefixes_total Number of prefixes currently being advertised on the BGP session
 	# TYPE frrk8s_bgp_announced_prefixes_total gauge
 	frrk8s_bgp_announced_prefixes_total{peer="{{ .NeighborIP }}", vrf="{{ .NeighborVRF }}"} {{ .AnnouncedPrefixes }}
