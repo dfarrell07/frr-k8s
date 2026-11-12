@@ -18,7 +18,7 @@ var (
 	evpnMACsDesc        = evpnDesc("macs", "MAC addresses zebra holds for the L2 VNI", "vni", "vrf")
 	evpnNeighborsDesc   = evpnDesc("neighbors", "ARP and ND entries zebra holds for the L2 VNI", "vni", "vrf")
 	evpnRemoteVTEPsDesc = evpnDesc("remote_vteps", "Remote VTEPs known for the L2 VNI; not proof of reachability", "vni", "vrf")
-	evpnSuccessDesc     = evpnDesc("scrape_success", "1 if EVPN VNI collection succeeded, 0 otherwise")
+	evpnSuccessDesc     = scrapeSuccessDesc("evpn")
 )
 
 func evpnDesc(name, help string, labels ...string) *prometheus.Desc {

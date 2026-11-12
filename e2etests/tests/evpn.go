@@ -166,7 +166,7 @@ var _ = ginkgo.Describe("EVPN sessions", func() {
 					Eventually(func(g Gomega) {
 						podMetrics, err := forPod(promPod, pod)
 						g.Expect(err).NotTo(HaveOccurred())
-						g.Expect(metrics.ValidateGaugeValue(1, "frrk8s_evpn_scrape_success", nil, podMetrics)).To(Succeed())
+						g.Expect(metrics.ValidateGaugeValue(1, "frrk8s_scrape_success", map[string]string{"collector": "evpn"}, podMetrics)).To(Succeed())
 						podExec := executor.ForPod(pod.Namespace, pod.Name, k8s.FRRContainerName)
 						// Summary counters independently check the neighbor-derived gauges.
 						out, err := podExec.Exec("vtysh", "-c", "show bgp vrf default summary json")

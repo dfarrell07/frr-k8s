@@ -12,9 +12,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-const evpnSuccessText = `# HELP frrk8s_evpn_scrape_success 1 if EVPN VNI collection succeeded, 0 otherwise
-# TYPE frrk8s_evpn_scrape_success gauge
-frrk8s_evpn_scrape_success %d
+const evpnSuccessText = `# HELP frrk8s_scrape_success 1 if all collector reads and parses succeeded, 0 otherwise
+# TYPE frrk8s_scrape_success gauge
+frrk8s_scrape_success{collector="evpn"} %d
 `
 
 // Adapted from FRR 10.4.3's show evpn vni json; distinct counts catch field swaps.
