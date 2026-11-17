@@ -4,6 +4,7 @@ package vtysh
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -14,11 +15,17 @@ import (
 type Cli func(args string) (string, error)
 
 func Run(args string) (string, error) {
-	return run("/usr/bin/vtysh", args)
+	return RunContext(context.Background(), args)
 }
 
-func run(path, command string) (string, error) {
-	cmd := exec.Command(path, "-c", command) //#nosec G204 -- args are hardcoded vtysh commands from within this package
+// RunContext is Run, killing vtysh when ctx ends, so that a hung FRR daemon
+// cannot leave a vtysh behind for every scrape.
+func RunContext(ctx context.Context, args string) (string, error) {
+	return run(ctx, "/usr/bin/vtysh", args)
+}
+
+func run(ctx context.Context, path, command string) (string, error) {
+	cmd := exec.CommandContext(ctx, path, "-c", command) //#nosec G204 -- args are hardcoded vtysh commands from within this package
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

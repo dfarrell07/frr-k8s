@@ -3,12 +3,14 @@
 package vtysh
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func cliScript(t *testing.T, body string) string {
@@ -22,7 +24,7 @@ func cliScript(t *testing.T, body string) string {
 
 func TestRunKeepsDiagnosticsOutOfJSON(t *testing.T) {
 	path := cliScript(t, `printf '{"peers": []}\n'; printf 'warning\n' >&2`)
-	out, err := run(path, "show bgp vrf all json")
+	out, err := run(context.Background(), path, "show bgp vrf all json")
 	if err != nil || out != "{\"peers\": []}\n" {
 		t.Fatalf("output %q, error %v", out, err)
 	}
@@ -39,7 +41,7 @@ func TestRunReportsCommandFailure(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			path := cliScript(t, tt.script)
-			_, err := run(path, tt.command)
+			_, err := run(context.Background(), path, tt.command)
 			var exitErr *exec.ExitError
 			if !errors.As(err, &exitErr) || exitErr.ExitCode() != tt.exitCode {
 				t.Fatalf("missing exit status %d: %v", tt.exitCode, err)
@@ -52,5 +54,18 @@ func TestRunReportsCommandFailure(t *testing.T) {
 				t.Fatalf("error %q, want %q", err, want)
 			}
 		})
+	}
+}
+
+func TestRunStopsWhenContextEnds(t *testing.T) {
+	path := cliScript(t, `exec sleep 60`)
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := run(ctx, path, "show bgp vrf all json"); err == nil {
+		t.Fatal("hung vtysh returned no error")
+	}
+	if elapsed := time.Since(start); elapsed > 10*time.Second {
+		t.Fatalf("hung vtysh ran for %v after its context ended", elapsed)
 	}
 }
