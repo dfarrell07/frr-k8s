@@ -30,11 +30,15 @@ func GetBGPNeighbors(frrCli Cli) (map[string][]*frr.Neighbor, error) {
 		return nil, fmt.Errorf("parsing BGP neighbors by VRF: %w", err)
 	}
 
-	// The status controller treats missing peers as deleted. Reject an
-	// incomplete snapshot instead of reporting an omitted VRF as empty.
-	for _, vrf := range vrfs {
+	for vrf, info := range vrfs {
 		rawPeers, ok := rawByVRF[vrf]
 		if !ok {
+			// FRR skips hidden and automatic instances. The status controller
+			// deletes missing peers, so require an explicit zero before accepting this.
+			if info.NumConfiguredPeers != nil && *info.NumConfiguredPeers == 0 {
+				neighbors[vrf] = nil
+				continue
+			}
 			return nil, fmt.Errorf("BGP neighbors missing VRF %q", vrf)
 		}
 		peers, err := frr.ParseNeighbours(string(rawPeers))

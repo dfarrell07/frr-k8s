@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"sort"
 	"strconv"
 
 	"errors"
@@ -121,6 +120,8 @@ type BFDPeer struct {
 }
 
 type BFDPeerCounters struct {
+	Multihop            bool   `json:"multihop"`
+	Local               string `json:"local"`
 	Vrf                 string `json:"vrf"`
 	Peer                string `json:"peer"`
 	Interface           string `json:"interface"`
@@ -213,12 +214,15 @@ func ParseNeighbours(vtyshRes string) ([]*Neighbor, error) {
 		return nil, errors.New("null BGP neighbor list")
 	}
 
-	// FRR puts VRF metadata alongside IP and interface peer keys.
-	delete(entries, "vrfId")
-	delete(entries, "vrfName")
-
 	neighbors := make([]*Neighbor, 0, len(entries))
 	for peerID, raw := range entries {
+		// An interface can have the same name as scalar VRF metadata.
+		if peerID == "vrfName" && raw[0] == '"' {
+			continue
+		}
+		if peerID == "vrfId" && (raw[0] == '-' || (raw[0] >= '0' && raw[0] <= '9')) {
+			continue
+		}
 		var peer *FRRNeighbor
 		if err := json.Unmarshal(raw, &peer); err != nil {
 			return nil, fmt.Errorf("parsing neighbor %q: %w", peerID, err)
@@ -308,20 +312,19 @@ func ParseBFDPeers(vtyshRes string) ([]BFDPeer, error) {
 	return parseRes, nil
 }
 
-func ParseVRFs(vtyshRes string) ([]string, error) {
+type BGPVRF struct {
+	NumConfiguredPeers *int `json:"numConfiguredPeers"`
+}
+
+func ParseVRFs(vtyshRes string) (map[string]BGPVRF, error) {
 	vrfs := struct {
-		VRFs map[string]json.RawMessage `json:"vrfs"`
+		VRFs map[string]BGPVRF `json:"vrfs"`
 	}{}
 	err := json.Unmarshal([]byte(vtyshRes), &vrfs)
 	if err != nil {
 		return nil, errors.Join(err, errors.New("parseVRFs: failed to parse vtysh response"))
 	}
-	res := make([]string, 0)
-	for v := range vrfs.VRFs {
-		res = append(res, v)
-	}
-	sort.Strings(res)
-	return res, nil
+	return vrfs.VRFs, nil
 }
 
 // ParseEVPNVNIs takes the result of a show evpn vni json.

@@ -1003,7 +1003,8 @@ func TestVRFs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to parse %s", err)
 	}
-	expected := []string{"default", "red"}
+	one := 1
+	expected := map[string]BGPVRF{"default": {NumConfiguredPeers: &one}, "red": {NumConfiguredPeers: &one}}
 	if !cmp.Equal(parsed, expected) {
 		t.Fatalf("unexpected vrf list: %s", cmp.Diff(parsed, expected))
 	}
@@ -1060,5 +1061,17 @@ func TestEVPNVNIsEmptyAndFailures(t *testing.T) {
 				t.Fatalf("expected parse failure without VNIs, got %v, error %v", vnis, err)
 			}
 		})
+	}
+}
+
+func TestNeighboursWithVRFMetadataNames(t *testing.T) {
+	for _, name := range []string{"vrfId", "vrfName"} {
+		peers, err := ParseNeighbours(`{"` + name + `":{"bgpState":"Established"}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(peers) != 1 || peers[0].ID != name || !peers[0].Connected {
+			t.Errorf("expected established neighbor %q, got %v", name, peers)
+		}
 	}
 }

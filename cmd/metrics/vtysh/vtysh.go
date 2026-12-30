@@ -60,7 +60,7 @@ func limitString(s string) string {
 
 var _ Cli = Run
 
-func VRFs(frrCli Cli) ([]string, error) {
+func VRFs(frrCli Cli) (map[string]frr.BGPVRF, error) {
 	// List VRFs without their routing tables.
 	vrfs, err := frrCli("show bgp vrfs json")
 	if err != nil {

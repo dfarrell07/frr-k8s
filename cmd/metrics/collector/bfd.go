@@ -14,9 +14,15 @@ import (
 
 const subsystem = "bfd"
 
-// A peer can have a session on each of several interfaces when its address is
-// link-local.
-var bfdLabels = []string{"peer", "vrf", "interface"}
+// Link-local sessions can differ by interface and multihop sessions by source.
+var bfdLabels = []string{"peer", "vrf", "interface", "local"}
+
+func bfdSessionLabels(peer, vrf, iface, local string, multihop bool) []string {
+	if !multihop {
+		local = ""
+	}
+	return []string{peer, cmp.Or(vrf, "default"), iface, local}
+}
 
 var (
 	bfdSuccessDesc = scrapeSuccessDesc("bfd")
@@ -131,19 +137,19 @@ func (c *bfd) Collect(ch chan<- prometheus.Metric) {
 
 func updatePeersMetrics(ch chan<- prometheus.Metric, peers []frr.BFDPeer) {
 	for _, p := range peers {
-		vrf := cmp.Or(p.Vrf, "default")
+		session := bfdSessionLabels(p.Peer, p.Vrf, p.Interface, p.Local, p.Multihop)
 		sessionUp := 1
 		if p.Status != "up" {
 			sessionUp = 0
 		}
 
-		ch <- prometheus.MustNewConstMetric(bfdSessionUpDesc, prometheus.GaugeValue, float64(sessionUp), p.Peer, vrf, p.Interface)
+		ch <- prometheus.MustNewConstMetric(bfdSessionUpDesc, prometheus.GaugeValue, float64(sessionUp), session...)
 	}
 }
 
 func updatePeersCountersMetrics(ch chan<- prometheus.Metric, peersCounters []frr.BFDPeerCounters) {
 	for _, p := range peersCounters {
-		session := []string{p.Peer, cmp.Or(p.Vrf, "default"), p.Interface}
+		session := bfdSessionLabels(p.Peer, p.Vrf, p.Interface, p.Local, p.Multihop)
 		ch <- prometheus.MustNewConstMetric(controlPacketInputDesc, prometheus.CounterValue, float64(p.ControlPacketInput), session...)
 		ch <- prometheus.MustNewConstMetric(controlPacketOutputDesc, prometheus.CounterValue, float64(p.ControlPacketOutput), session...)
 		ch <- prometheus.MustNewConstMetric(echoPacketInputDesc, prometheus.CounterValue, float64(p.EchoPacketInput), session...)

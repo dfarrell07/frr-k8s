@@ -76,3 +76,38 @@ func TestGetBGPNeighborsRejectsIncompleteSnapshot(t *testing.T) {
 		})
 	}
 }
+
+func TestGetBGPNeighborsOmittedVRF(t *testing.T) {
+	for _, tc := range []struct {
+		inventory string
+		wantErr   bool
+	}{
+		{`{"numConfiguredPeers":0}`, false},
+		{`{"numConfiguredPeers":1}`, true},
+		{`{"numConfiguredPeers":null}`, true},
+	} {
+		t.Run(tc.inventory, func(t *testing.T) {
+			neighbors, err := GetBGPNeighbors(func(command string) (string, error) {
+				if command == "show bgp vrfs json" {
+					return `{"vrfs":{"default":` + tc.inventory + `,"red":{"numConfiguredPeers":1}}}`, nil
+				}
+				return `{"red":{"net1":{"bgpState":"Established"}}}`, nil
+			})
+			if tc.wantErr {
+				if err == nil || neighbors != nil {
+					t.Fatalf("expected incomplete snapshot error, got %v, %v", neighbors, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if peers, ok := neighbors["default"]; !ok || len(peers) != 0 {
+				t.Fatalf("expected empty default VRF, got %v", neighbors)
+			}
+			if peers := neighbors["red"]; len(peers) != 1 || !peers[0].Connected {
+				t.Fatalf("expected established red peer, got %v", peers)
+			}
+		})
+	}
+}
